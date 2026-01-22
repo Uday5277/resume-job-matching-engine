@@ -1,5 +1,7 @@
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form
+import shutil
+import os
+from .extract import extract_text
 from .preprocess import clean_text
 from .skills import get_skills
 from .similarity import get_score
@@ -7,27 +9,24 @@ from .similarity import get_score
 app = FastAPI(title="Resume Matcher Inference Service")
 
 
-class MatchRequest(BaseModel):
-    resume_text: str = Field(..., min_length=10, description="Raw text from resume")
-    job_description: str = Field(..., min_length=10, description="Job description text")
-
-class MatchResponse(BaseModel):
-    similarity_score: float
-    matched_skills: list[str]
-    missing_skills: list[str]
-    resume_skills: list[str]
-    job_skills: list[str]
-
-
-
-@app.post("/match", response_model=MatchResponse)
-async def match_resume(request: MatchRequest):
+@app.post("/match")
+async def match_resume(
+    resume: UploadFile = File(...), 
+    job_description: str = Form(...)
+):
+    temp_path = f"temp_{resume.filename}"
     try:
+        with open(temp_path, "wb") as buffer:
+            shutil.copyfileobj(resume.file, buffer)
         
-        cleaned_resume = clean_text(request.resume_text)
-        cleaned_jd = clean_text(request.job_description)
+        raw_resume_text = extract_text(temp_path)
+        
+        if not raw_resume_text.strip():
+            raise ValueError("Could not extract text from the provided PDF.")
 
-       
+        cleaned_resume = clean_text(raw_resume_text)
+        cleaned_jd = clean_text(job_description)
+
         resume_skills = get_skills(cleaned_resume)
         jd_skills = get_skills(cleaned_jd)
 
@@ -43,8 +42,13 @@ async def match_resume(request: MatchRequest):
             "resume_skills": list(resume_skills),
             "job_skills": list(jd_skills)
         }
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Inference Error: {str(e)}")
+    
+    finally:
+        if os.path.exists(temp_path):
+            os.remove(temp_path)
 
 @app.get("/health")
 def health_check():
