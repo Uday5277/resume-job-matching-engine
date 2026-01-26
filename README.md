@@ -1,57 +1,135 @@
-🚀 **AI-Powered Resume-Job Matcher**
-A high-performance, distributed microservices platform that uses Natural Language Processing (NLP) to calculate the semantic similarity between resumes and job descriptions. Built with a focus on scalability, asynchronous communication, and intelligent caching.
+# 🚀 AI-Powered Resume–Job Matcher
 
-🔗** Live Demo**
-Backend API Gateway: https://resume-matcher-backend-lh46.onrender.com
+A production-ready, distributed microservices platform that uses **Natural Language Processing (NLP)** to compute semantic similarity between resumes and job descriptions.  
+The system is engineered with a strong focus on **scalability, fault tolerance, and performance optimization**, rather than heavy model complexity.
 
-ML Inference Service: https://resume-matcher-ml.onrender.com
+---
 
-API Documentation: https://resume-matcher-ml.onrender.com/docs
+## 🔗 Live Services
 
-🏗️ **System Architecture**
-The platform is designed using a Microservices Architecture to ensure independent scaling of the compute-heavy ML engine and the I/O-heavy API gateway.
+- **Backend API Gateway**  
+  https://resume-matcher-backend-lh46.onrender.com
 
-**API Gateway (Node.js/Express):** Orchestrates requests, handles PDF uploads via Multer, and manages the caching logic.
+- **ML Inference Service**  
+  https://resume-matcher-ml.onrender.com
 
-**ML Inference Engine (FastAPI/Python):** Performs text extraction (PyMuPDF), NLP preprocessing (NLTK), and similarity math (TF-IDF + Cosine Similarity).
+- **ML API Documentation (Swagger)**  
+  https://resume-matcher-ml.onrender.com/docs
 
-**Caching Layer (Redis Cloud):** Stores deterministic results based on SHA-256 hashes of input data to eliminate redundant computations.
+---
 
-**Containerization (Docker):** Entire stack is containerized for environment parity and simplified deployment via Docker Compose.
+## 🏗️ System Architecture
 
-🛠️** Tech Stack**
-**Languages:** Python (3.11), Node.js (ESM)
+The platform follows a **microservices architecture**, separating I/O-heavy request handling from compute-intensive ML inference to enable independent scaling and maintainability.
 
-**ML/NLP: **Scikit-learn, NLTK, PyMuPDF
+### Components
 
-**Frameworks:** FastAPI, Express.js
+- **API Gateway (Node.js / Express)**  
+  Acts as the orchestration layer:
+  - Handles resume PDF uploads using Multer  
+  - Validates requests and manages service-to-service communication  
+  - Implements Redis-based caching to avoid redundant ML computation  
 
-**Database/Cache:** Redis Cloud
+- **ML Inference Engine (FastAPI / Python)**  
+  A stateless service responsible for:
+  - Resume text extraction using PyMuPDF  
+  - NLP preprocessing (tokenization, lemmatization, stopword removal)  
+  - Similarity computation using TF-IDF vectorization and cosine similarity  
 
-**DevOps:** Docker, Docker Compose, GitHub Actions, Render
+- **Caching Layer (Redis Cloud)**  
+  - Stores deterministic inference results using **SHA-256 hashes** of `(resume_text + job_description)`  
+  - Eliminates repeated computation for identical inputs  
 
-⚡ **Performance Optimization**
-One of the core features of this project is its Performance Engineering layer:
+- **Containerization (Docker)**  
+  - All services are containerized for environment parity  
+  - Local and production deployments are standardized via Docker Compose  
 
-**Inference Caching:** By hashing the resume + job_description pair, the system skips the ML pipeline for repeat requests, serving results from Redis in <50ms compared to ~1.5s for a full compute cycle.
+---
 
-**Stateless Inference:** The ML service is completely stateless, allowing it to scale horizontally to handle high traffic.
+## 🛠️ Tech Stack
 
-🚀 **Getting Started (Local)**
-Clone the repo:
+### Languages
+- Python 3.11
+- Node.js (ESM)
 
-Bash
+### ML / NLP
+- Scikit-learn  
+- NLTK  
+- PyMuPDF  
+
+### Frameworks
+- FastAPI  
+- Express.js  
+
+### Cache
+- Redis Cloud  
+
+### DevOps & Infrastructure
+- Docker  
+- Docker Compose  
+- GitHub Actions (CI/CD)  
+- Render (Deployment)
+
+---
+
+## ⚡ Performance Engineering Highlights
+
+Performance and scalability were treated as **first-class concerns** in the system design.
+
+### 🔹 Inference Caching
+- Each request is hashed using SHA-256  
+- Identical resume–job pairs are served directly from Redis  
+- **Latency improvement:**  
+  - Cached response: **< 50 ms**  
+  - Fresh ML inference: **~1.5 seconds**
+
+### 🔹 Stateless ML Service
+- The ML inference engine maintains no internal state  
+- Enables horizontal scaling under high request volume  
+- Simplifies deployment and fault recovery
+
+### 🔹 Fault Tolerance
+- Redis failures degrade performance gracefully (cache bypass)  
+- Core inference pipeline remains functional without cache dependency  
+
+---
+
+## 🚀 Local Setup
+
+### Prerequisites
+- Docker
+- Docker Compose
+
+### Clone Repository
+```bash
 git clone https://github.com/your-username/resume-job-matching-engine.git
-Configure .env: Add your REDIS_URL and ML_SERVICE_URL.
+cd resume-job-matching-engine
 
-Run with Docker:
+Environment Configuration:
 
-Bash
+Create a .env file and configure:
+
+REDIS_URL=<your_redis_url>
+ML_SERVICE_URL=http://ml-service:8000
+
+Run Services
 docker-compose up --build
-📊 API Example
+
+
+All services (backend, ML service, Redis) will start with a single command.
+
+📊 API Usage Example
+Endpoint
 POST /api/match
 
-Bash
+Sample Request
 curl -X POST "https://resume-matcher-backend-lh46.onrender.com/api/match" \
-     -F "resume=@my_resume.pdf" \
-     -F "job_description=Looking for a Node.js and Python developer..."
+  -F "resume=@my_resume.pdf" \
+  -F "job_description=Looking for a Node.js and Python developer with Docker experience"
+
+Sample Response
+{
+  "similarity_score": 0.76,
+  "matched_skills": ["node.js", "python", "docker"],
+  "missing_skills": ["redis"]
+}
