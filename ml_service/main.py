@@ -1,10 +1,10 @@
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 import shutil
 import os
-from .extract import extract_text
-from .preprocess import clean_text
-from .skills import get_skills
-from .similarity import get_score
+from extract import extract_text
+from preprocess import clean_text
+from skills import get_skills
+from similarity import get_score
 
 app = FastAPI(title="Resume Matcher Inference Service")
 

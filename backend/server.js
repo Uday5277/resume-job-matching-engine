@@ -1,6 +1,6 @@
 import express from 'express';
 import cors from 'cors';
-import matchRoutes from './modules/match/match.routes.js';
+import matchRoutes from './src/modules/match/match.routes.js';
 
 const app = express();
 const PORT = 5000;
